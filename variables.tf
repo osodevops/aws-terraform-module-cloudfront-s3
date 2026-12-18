@@ -259,11 +259,18 @@ locals {
 variable "ordered_cache_behavior" {
   description = <<-EOT
     Ordered (path-based) cache behaviors, evaluated before the default cache
-    behavior. Uses legacy forwarded_values (like the default behavior) so
-    adding a behavior never switches the distribution to cache policies.
+    behavior. Set cache_policy_id to replace legacy forwarded_values for
+    that path only. Configure forwarding with origin_request_policy_id
+    when using a cache policy. Legacy callers retain their existing TTLs.
     Defaults suit hashed static assets: long TTLs, cache key = path only.
   EOT
   type = list(object({
+    cache_policy_id          = optional(string)
+    origin_request_policy_id = optional(string)
+    function_associations = optional(list(object({
+      event_type   = string
+      function_arn = string
+    })), [])
     path_pattern           = string
     allowed_methods        = optional(list(string), ["GET", "HEAD", "OPTIONS"])
     cached_methods         = optional(list(string), ["GET", "HEAD"])
@@ -277,4 +284,21 @@ variable "ordered_cache_behavior" {
     forward_cookies        = optional(string, "none")
   }))
   default = []
+  validation {
+    condition = alltrue([
+      for b in var.ordered_cache_behavior :
+      b.origin_request_policy_id == null || b.cache_policy_id != null
+    ])
+    error_message = "An ordered origin request policy requires a cache policy."
+  }
 }
+
+variable "origin_custom_headers" {
+  description = "Headers CloudFront adds to every request it sends to the origin, for example a shared secret the origin's firewall requires so that only this distribution can reach it. Pass the value from a sensitive source; it is not shown in plans."
+  type = list(object({
+    name  = string
+    value = string
+  }))
+  default = []
+}
+

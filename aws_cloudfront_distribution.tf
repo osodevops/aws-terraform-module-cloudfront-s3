@@ -20,6 +20,14 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
         origin_ssl_protocols   = var.custom_origin_config.origin_ssl_protocols
       }
     }
+
+    dynamic "custom_header" {
+      for_each = var.origin_custom_headers
+      content {
+        name  = custom_header.value.name
+        value = custom_header.value.value
+      }
+    }
   }
   comment         = "${var.distribution_name} distribution"
   enabled         = true
@@ -99,16 +107,28 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
       viewer_protocol_policy = ordered_cache_behavior.value.viewer_protocol_policy
       compress               = ordered_cache_behavior.value.compress
 
-      min_ttl     = ordered_cache_behavior.value.min_ttl
-      default_ttl = ordered_cache_behavior.value.default_ttl
-      max_ttl     = ordered_cache_behavior.value.max_ttl
+      cache_policy_id          = ordered_cache_behavior.value.cache_policy_id
+      origin_request_policy_id = ordered_cache_behavior.value.origin_request_policy_id
+      min_ttl                  = ordered_cache_behavior.value.cache_policy_id == null ? ordered_cache_behavior.value.min_ttl : null
+      default_ttl              = ordered_cache_behavior.value.cache_policy_id == null ? ordered_cache_behavior.value.default_ttl : null
+      max_ttl                  = ordered_cache_behavior.value.cache_policy_id == null ? ordered_cache_behavior.value.max_ttl : null
 
-      forwarded_values {
-        query_string = ordered_cache_behavior.value.forward_query_string
-        headers      = ordered_cache_behavior.value.forward_headers
+      dynamic "forwarded_values" {
+        for_each = ordered_cache_behavior.value.cache_policy_id == null ? [ordered_cache_behavior.value] : []
+        content {
+          query_string = forwarded_values.value.forward_query_string
+          headers      = forwarded_values.value.forward_headers
+          cookies {
+            forward = forwarded_values.value.forward_cookies
+          }
+        }
+      }
 
-        cookies {
-          forward = ordered_cache_behavior.value.forward_cookies
+      dynamic "function_association" {
+        for_each = ordered_cache_behavior.value.function_associations
+        content {
+          event_type   = function_association.value.event_type
+          function_arn = function_association.value.function_arn
         }
       }
     }
