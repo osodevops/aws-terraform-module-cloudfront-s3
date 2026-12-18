@@ -292,3 +292,13 @@ variable "ordered_cache_behavior" {
     error_message = "An ordered origin request policy requires a cache policy."
   }
 }
+
+variable "origin_custom_headers" {
+  description = "Headers CloudFront adds to every request it sends to the origin, for example a shared secret the origin's firewall requires so that only this distribution can reach it. Pass the value from a sensitive source; it is not shown in plans."
+  type = list(object({
+    name  = string
+    value = string
+  }))
+  default = []
+}
+

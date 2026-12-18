@@ -20,6 +20,14 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
         origin_ssl_protocols   = var.custom_origin_config.origin_ssl_protocols
       }
     }
+
+    dynamic "custom_header" {
+      for_each = var.origin_custom_headers
+      content {
+        name  = custom_header.value.name
+        value = custom_header.value.value
+      }
+    }
   }
   comment         = "${var.distribution_name} distribution"
   enabled         = true
