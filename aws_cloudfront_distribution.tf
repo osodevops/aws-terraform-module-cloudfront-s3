@@ -55,7 +55,8 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
 
   #caching
   default_cache_behavior {
-    response_headers_policy_id = var.response_header_policy_enable ? one(aws_cloudfront_response_headers_policy.security_headers_policy).id : ""
+    # A caller-supplied policy wins over the built-in one; with neither, no policy.
+    response_headers_policy_id = var.response_headers_policy_id != null ? var.response_headers_policy_id : (var.response_header_policy_enable ? one(aws_cloudfront_response_headers_policy.security_headers_policy).id : "")
 
     min_ttl     = var.cloudfront_cache_min_ttl
     default_ttl = var.cloudfront_cache_default_ttl

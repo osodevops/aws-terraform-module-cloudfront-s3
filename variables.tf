@@ -133,6 +133,12 @@ variable "response_header_policy_enable" {
   default     = true
 }
 
+variable "response_headers_policy_id" {
+  description = "ID of a CloudFront response headers policy managed by the caller, attached to the default cache behavior. Takes precedence over the built-in policy; set response_header_policy_enable = false alongside it so the built-in one is not created. Leave null to keep the existing behaviour."
+  type        = string
+  default     = null
+}
+
 variable "shared_origin_access_identity" {
   description = "cloudfront_access_identity_path from a previous distribution, so we can use the same origin"
   type        = string
